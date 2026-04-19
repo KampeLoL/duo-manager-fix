@@ -109,6 +109,32 @@ class DuoRdpWrapper {
         return false;
     }
 
+    static void StripManualResolutionLock(string duoDir) {
+        string confPath = Path.Combine(duoDir, "config", "sunshine.conf");
+        string log      = @"C:\Users\Public\duordp_args.txt";
+        if (!File.Exists(confPath)) return;
+        try {
+            string[] lines = File.ReadAllLines(confPath);
+            List<string> filtered = new List<string>();
+            int removed = 0;
+            foreach (string line in lines) {
+                string trimmed = line.Trim();
+                if (trimmed.StartsWith("dd_resolution_option", StringComparison.OrdinalIgnoreCase) ||
+                    trimmed.StartsWith("dd_manual_resolution", StringComparison.OrdinalIgnoreCase)) {
+                    removed++;
+                    continue;
+                }
+                filtered.Add(line);
+            }
+            if (removed > 0) {
+                File.WriteAllLines(confPath, filtered.ToArray());
+                using (var sw = new StreamWriter(log, true)) {
+                    sw.WriteLine("  => Removidas " + removed + " linhas de dd_resolution_option/dd_manual_resolution do sunshine.conf");
+                }
+            }
+        } catch { }
+    }
+
     static int Main(string[] args) {
         string log    = @"C:\Users\Public\duordp_args.txt";
         string duoDir = @"C:\Program Files\Duo";
@@ -119,6 +145,8 @@ class DuoRdpWrapper {
             for (int i = 0; i < args.Length; i++)
                 sw.WriteLine("  [" + i + "] = " + args[i]);
         }
+
+        StripManualResolutionLock(duoDir);
 
         string[] newArgs = (string[])args.Clone();
 
